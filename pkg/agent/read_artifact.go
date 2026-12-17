@@ -17,10 +17,10 @@ const readArtifactToolName = "read_artifact"
 const (
 	// DefaultReadArtifactMaxTokens bounds one read_artifact result unless the
 	// caller raises it with limit.
-	DefaultReadArtifactMaxTokens = 4000
+	DefaultReadArtifactMaxTokens = 8_000
 	// readArtifactMaxTokensCeiling is the hard ceiling on limit, so one read
 	// cannot pull a whole artifact back into context.
-	readArtifactMaxTokensCeiling = 8000
+	readArtifactMaxTokensCeiling = 16_000
 )
 
 // ReadArtifactArgs is the argument shape of the read_artifact tool. Limit is a

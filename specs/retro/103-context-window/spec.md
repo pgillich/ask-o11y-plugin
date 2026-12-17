@@ -4,7 +4,7 @@
 
 **Status**: Retrospective
 
-**Last verified**: `0f51127`
+**Last verified**: `301a09b` (working tree)
 
 **Owner**: Ask O11y maintainers
 
@@ -38,7 +38,7 @@ The limits arrive through the run request only. `VERIFIED` — `pkg/plugin/plugi
 | `recentMessageCount` | plugin jsonData | 10 | `pkg/plugin/plugin.go:292` |
 | artifact threshold | constant | 4000 tokens | `pkg/agent/artifact.go:27` |
 | artifact preview | constant | 2000 tokens | `pkg/agent/artifact.go:32` |
-| `read_artifact` cap | constant | 4000 tokens | `pkg/agent/read_artifact.go:20` |
+| `read_artifact` cap | constant | 8000 tokens (ceiling 16000) | `pkg/agent/read_artifact.go:20` |
 | artifact store budget | constant | 64 MiB per run, 16 MiB per artifact | `pkg/agent/artifact.go:20` |
 ### MCP tool names
 | Tool | Read-only | Evidence |
@@ -61,7 +61,7 @@ The limits arrive through the run request only. `VERIFIED` — `pkg/plugin/plugi
 13. A JSON array previews by elements; a JSON object previews its largest top-level array and names that field. `VERIFIED` — `pkg/agent/artifact.go:196`, `pkg/agent/artifact.go:241`
 14. Error results are never stored; their wording survives verbatim. `VERIFIED` — `pkg/agent/artifact.go:168`
 15. A `read_artifact` result is never stored again, so a paged read delivers the slice the model asked for. `VERIFIED` — `pkg/agent/artifact.go:168`
-16. `read_artifact` returns at most 4000 tokens by default. `VERIFIED` — `pkg/agent/read_artifact.go:20`
+16. `read_artifact` returns at most 8000 tokens by default. `VERIFIED` — `pkg/agent/read_artifact.go:20`
 17. `read_artifact` accepts a small documented jq subset (`.`, `.field`, `.[N]`, `.[N:M]`, `.[]`, `|`), parsed locally with no new dependency. `VERIFIED` — `pkg/agent/read_artifact.go:34`
 18. The artifact store is run-scoped, budgets 64 MiB, rejects a single artifact over 16 MiB, and purges oldest-first. `VERIFIED` — `pkg/agent/artifact.go:63`, `pkg/agent/artifact.go:130`
 19. The store is created once per run, beside the tool runtime. `VERIFIED` — `pkg/agent/loop.go:194`
@@ -84,7 +84,7 @@ The limits arrive through the run request only. `VERIFIED` — `pkg/plugin/plugi
 | The result is too large for one artifact (over 16 MiB) | no artifact; the bounded preview plus a truncation notice | `pkg/agent/artifact.go:77` |
 | Context still over budget after the window is assembled | oldest messages are dropped, one notice is added | `pkg/agent/context_window.go:151` |
 | `read_artifact` names an unknown artifact | a tool error naming the missing id | `pkg/agent/read_artifact.go:59` |
-| `read_artifact` output would exceed its cap | the output is cut at 4000 tokens with a notice | `pkg/agent/read_artifact.go:20` |
+| `read_artifact` output would exceed its cap | the output is cut at 8000 tokens with a notice | `pkg/agent/read_artifact.go:20` |
 ## Data and Persistence
 | Store | Key or table | TTL | Fallback | Evidence |
 |---|---|---|---|---|

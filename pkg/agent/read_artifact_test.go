@@ -115,11 +115,11 @@ func TestReadArtifactSubset(t *testing.T) {
 }
 
 func TestReadArtifactTooLarge(t *testing.T) {
-	// 5000 small items: .[] yields them one at a time, so the reply is the
+	// 10000 small items: .[] yields them one at a time, so the reply is the
 	// first batch that fits plus the item-count notice.
 	var b strings.Builder
 	b.WriteByte('[')
-	for i := 0; i < 5000; i++ {
+	for i := 0; i < 10_000; i++ {
 		if i > 0 {
 			b.WriteByte(',')
 		}
@@ -132,15 +132,15 @@ func TestReadArtifactTooLarge(t *testing.T) {
 	if isError {
 		t.Fatalf("unexpected tool error: %q", got)
 	}
-	if !strings.Contains(got, "of 5000 items shown. Narrow the expression or set limit.]") {
+	if !strings.Contains(got, "of 10000 items shown. Narrow the expression or set limit.]") {
 		t.Fatalf("missing the item-count notice: %q", tail(got, 120))
 	}
 	body, notice, _ := strings.Cut(got, "\n[NOTICE: ")
 	shown := countLines(body)
-	if shown == 0 || shown >= 5000 {
-		t.Errorf("expected a partial result, got %d of 5000 items", shown)
+	if shown == 0 || shown >= 10_000 {
+		t.Errorf("expected a partial result, got %d of 10000 items", shown)
 	}
-	if !strings.HasPrefix(notice, strconv.Itoa(shown)+" of 5000 items") {
+	if !strings.HasPrefix(notice, strconv.Itoa(shown)+" of 10000 items") {
 		t.Errorf("notice count disagrees with the body: %q vs %d items", notice, shown)
 	}
 	if tokens := EstimateTokens(body); tokens > DefaultReadArtifactMaxTokens {
@@ -148,7 +148,7 @@ func TestReadArtifactTooLarge(t *testing.T) {
 	}
 
 	// One item that cannot fit even at the ceiling: the third error string.
-	single := `["` + strings.Repeat("x", 60_000) + `"]`
+	single := `["` + strings.Repeat("x", 120_000) + `"]`
 	store = readArtifactFixture(t, single)
 	got, isError = callReadArtifact(t, store, `{"id":"a1","jq":".[]"}`)
 	if !isError {
@@ -156,10 +156,10 @@ func TestReadArtifactTooLarge(t *testing.T) {
 	}
 	for _, part := range []string{
 		"read_artifact result too large: the first item is about",
-		"over the 4000-token budget",
+		"over the 8000-token budget",
 		"The artifact root is an array of 1 item",
 		"Use .[] to page an array, a slice (.[0:20]) or a deeper path (.field)",
-		"raise limit up to 8000",
+		"raise limit up to 16000",
 	} {
 		if !strings.Contains(got, part) {
 			t.Errorf("got %q, missing %q", tail(got, 200), part)
@@ -193,7 +193,7 @@ func tail(s string, n int) string {
 }
 
 func TestReadArtifact_TooLargeNamesTheObjectKeys(t *testing.T) {
-	payload := `{"data":{"result":[` + strings.Repeat(`{"x":"`+strings.Repeat("y", 30_000)+`"},`, 3) + `{}]},"status":"success"}`
+	payload := `{"data":{"result":[` + strings.Repeat(`{"x":"`+strings.Repeat("y", 60_000)+`"},`, 3) + `{}]},"status":"success"}`
 	store := readArtifactFixture(t, payload)
 
 	got, isError := callReadArtifact(t, store, `{"id":"a1","jq":"."}`)
